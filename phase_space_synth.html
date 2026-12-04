@@ -5,69 +5,6 @@
     <title>Phase Space Synth!</title>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="synthstyle.css">
-    <style>
-        body { font-family: 'Montserrat', sans-serif; text-align: center; background: #121212; color: #fff; margin: 0; padding: 20px; }
-        canvas { background: #1e1e1e; 
-            border: 2px solid #bb007f; 
-            cursor: crosshair; 
-            touch-action: none; 
-            border-radius: 4px; 
-            display: block; 
-            margin: 0 auto; }
-        .spectrogram-label { margin-top: 15px; 
-            font-weight: bold; 
-            color: #00aaaa; }
-        #fourierCanvas { border: 2px solid #bb007f; 
-            background: #000; 
-            cursor: default; }
-        #specCanvas { border: 2px solid #00aaaa; 
-            background: #000; 
-            cursor: default; }
-        .controls { margin: 15px; }
-        button { padding: 10px 15px; 
-            font-size: 15px; 
-            cursor: pointer; 
-            margin: 0 4px; 
-            background: #333; 
-            color: white; 
-            border: 1px solid #555; 
-            border-radius: 4px; }
-        button:hover { background: darkcyan; }
-        .keyboard { display: flex; 
-            justify-content: center; 
-            gap: 5px; 
-            margin-top: 20px; }
-        .key { width: 40px; 
-            height: 120px; 
-            background: navajowhite; 
-            color: darkcyan; 
-            border-radius: 0 0 4px 4px; 
-            transition: all 0.07s ease;
-            display: flex; 
-            align-items: flex-end; 
-            justify-content: center; 
-            padding-bottom: 10px; 
-            font-weight: bold; 
-            cursor: pointer; 
-            user-select: none; }
-        .key.active { background: #cc007f; color: white;}
-        .key:active { background: #cc007f; color: white;}
-        .black_key { width: 40px; 
-            height: 100px; 
-            background: darkcyan; 
-            color: navajowhite; 
-            border-radius: 0 0 4px 4px; 
-            transition: all 0.07s ease;
-            display: flex; 
-            align-items: flex-end; 
-            justify-content: center; 
-            padding-bottom: 10px; 
-            font-weight: bold; 
-            cursor: pointer; 
-            user-select: none; }
-        .black_key.active { background: #bb007f; color: white; }
-        .black_key:active { background: #bb007f; color: white; }
-    </style>
 
     <!-- Below from https://katex.org/docs/browser -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.19/dist/katex.min.css" integrity="sha384-7lU0muIg/i1plk7MgygDUp3/bNRA65orrBub4/OSWHECgwEsY83HaS1x3bljA/XV" crossorigin="anonymous">
@@ -127,6 +64,21 @@
     <br>
 
     <div class="keyboard">
+        <div><kbd>z</kbd></div>
+        <div><kbd>s</kbd></div>
+        <div><kbd>x</kbd></div>
+        <div><kbd>d</kbd></div>
+        <div><kbd>c</kbd></div>
+        <div><kbd>v</kbd></div>
+        <div><kbd>g</kbd></div>
+        <div><kbd>b</kbd></div>
+        <div><kbd>h</kbd></div>
+        <div><kbd>n</kbd></div>
+        <div><kbd>j</kbd></div>
+        <div><kbd>m</kbd></div>
+        <div><kbd>,</kbd></div>
+    </div>
+    <div class="keyboard">
         <div id="key-C4" class="key" data-freq="-9">C4</div>
         <div id="key-C#4" class="black_key" data-freq="-8">C#4</div>
         <div id="key-D4" class="key" data-freq="-7">D4</div>
@@ -148,8 +100,11 @@
     <p style="font-size:12px; color:#aaa; margin:5px 0 15px 0;">(Shows frequency content of audio output over time.)</p>
     <canvas id="specCanvas" width="600" height="250"></canvas>
 
-    <h2>Theory</h2>
-    <div>
+    <br>
+    <!-- <h2>Theory</h2> -->
+    <details>
+      <summary>Expand for theory!</summary>
+      <div class="content">
         <p>To second order, we have</p> 
         $$
         x_{i+1} = x_i + \delta t_i \dot x_i +\frac{(\delta t_i)^2}{2}\ddot x_i+\dots,
@@ -161,7 +116,8 @@
         \frac{x_{i+1}-x_i}{4\dot x_{i+1}+ \dot x_i + \dot x_{i-1}}
         \right].
         $$
-    </div>
+      </div>
+    </details>
 
     <script>
 

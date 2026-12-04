@@ -1,3 +1,66 @@
+body { font-family: 'Montserrat', sans-serif; text-align: center; background: #121212; color: #fff; margin: 0; padding: 20px; }
+canvas { background: #1e1e1e; 
+    border: 2px solid #bb007f; 
+    cursor: crosshair; 
+    touch-action: none; 
+    border-radius: 4px; 
+    display: block; 
+    margin: 0 auto; }
+.spectrogram-label { margin-top: 15px; 
+    font-weight: bold; 
+    color: #00aaaa; }
+#fourierCanvas { border: 2px solid #bb007f; 
+    background: #000; 
+    cursor: default; }
+#specCanvas { border: 2px solid #00aaaa; 
+    background: #000; 
+    cursor: default; }
+.controls { margin: 15px; }
+button { padding: 10px 15px; 
+    font-size: 15px; 
+    cursor: pointer; 
+    margin: 0 4px; 
+    background: #333; 
+    color: white; 
+    border: 1px solid #555; 
+    border-radius: 4px; }
+button:hover { background: darkcyan; }
+.keyboard { display: flex; 
+    justify-content: center; 
+    gap: 5px; 
+    margin-top: 20px; }
+.key { width: 40px; 
+    height: 120px; 
+    background: navajowhite; 
+    color: darkcyan; 
+    border-radius: 0 0 6px 6px; 
+    transition: all 0.07s ease;
+    display: flex; 
+    align-items: flex-end; 
+    justify-content: center; 
+    padding-bottom: 10px; 
+    font-weight: bold; 
+    cursor: pointer; 
+    user-select: none; }
+.key.active { background: #cc007f; color: white;}
+.key:active { background: #cc007f; color: white;}
+.black_key { width: 40px; 
+    height: 100px; 
+    background: darkcyan; 
+    color: navajowhite; 
+    border-radius: 0 0 6px 6px; 
+    transition: all 0.07s ease;
+    display: flex; 
+    align-items: flex-end; 
+    justify-content: center; 
+    padding-bottom: 10px; 
+    font-weight: bold; 
+    cursor: pointer; 
+    user-select: none; }
+.black_key.active { background: #bb007f; color: white; }
+.black_key:active { background: #bb007f; color: white; }
+
+
 .col-container {
     display: flex;       /* Activates the flex layout */
     flex-direction: column;
@@ -68,3 +131,32 @@
   -webkit-text-fill-color: transparent;
   color: transparent;
 }
+
+kbd {
+    width: 30px; 
+/*    height: 30px; */
+    background-color: #333;
+    border-radius: 3px;
+/*    border: 1px solid #b4b4b4;*/
+    box-shadow:
+        0 2px 0 1px #bb007f;
+/*        0 2px 0 0 rgb(255 255 255 / 0.7) inset;*/
+    color: white;
+    cursor: default;
+/*    min-width: 0.95em;*/
+    text-align: center;
+    display: block;
+    font-size: 0.95em;
+    font-weight: bold;
+    line-height: 1;
+    padding: 2px 5px;
+    position: relative;
+    top: -1px;
+    white-space: nowrap;
+/*    &:hover {
+        box-shadow: 0 1px 0 4.5px rgb(0 0 0 / 0.2);
+        top: 1px;
+      }*/
+}
+
+
