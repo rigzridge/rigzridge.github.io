@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MIDI Player & C Array Converter</title>
+  <script src="https://cdn.jsdelivr.net/combine/npm/tone@14.7.58,npm/@magenta/music@1.23.1/es6/core.js,npm/focus-visible@5,npm/html-midi-player@1.5.0"></script>
+</head>
+<body>
+  <input type="file" id="midiInput" accept=".mid,.midi">
+  <button id="downloadBtn" disabled>Download Output</button>
+  <br><br>
+
+  <label for="tDivSlider"><strong>t_div:</strong> <span id="tDivValue">8</span></label>
+  <input type="range" id="tDivSlider" min="4" max="24" value="8">
+  <br><br>
+  
+  <midi-player id="player" sound-font></midi-player>
+  <midi-visualizer type="piano-roll" id="myPianoRollVisualizer" > </midi-visualizer>
+  <p id="status"></p>
+
+  <script>
+    let outputText = "";
+    let outputFilename = "output_notes_check.txt";
+    let midiObjectUrl = null;
+
+    document.getElementById("midiInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      // 1. Load file into the MIDI player via a Blob URL
+      if (midiObjectUrl) URL.revokeObjectURL(midiObjectUrl);
+      midiObjectUrl = URL.createObjectURL(file);
+      document.getElementById("player").src = midiObjectUrl;
+      document.getElementById("myPianoRollVisualizer").src = midiObjectUrl;
+
+      const tDivSlider = document.getElementById("tDivSlider");
+      const tDivValue = document.getElementById("tDivValue");
+
+      // 2. Process the MIDI bytes (replicating midi_peel_new.sh)
+      outputFilename = file.name.replace(/\.[^/.]+$/, "") + "_notes_check.txt";
+      const buffer = await file.arrayBuffer();
+      const arr = new Uint8Array(buffer);
+
+      // const t_div = 8;
+      const t_div = parseInt(tDivSlider.value, 10);
+      const note_arr = [];
+
+      // Find all 0x80-0x9F bytes (8* or 9* in hex)
+      for (let cnt = 0; cnt < arr.length; cnt++) {
+        const highNibble = arr[cnt] >> 4;
+        if (highNibble === 8 || highNibble === 9) {
+          note_arr.push(cnt);
+        }
+      }
+
+      const lines = [""];
+      let noNote = false;
+
+      for (let k = 0; k < note_arr.length; k++) {
+        if (!noNote) {
+          const dum_cnt = note_arr[k];
+
+          // Pitch zeroed on concert A (57), or -100 for 8* rest
+          const a = arr[dum_cnt + 1] ?? 0;
+          let steps_above_a = a - 57;
+          if ((arr[dum_cnt] >> 4) === 8) {
+            steps_above_a = -100;
+          }
+
+          // Duration calculation & long-sustain check
+          const b = arr[dum_cnt + 3] ?? 0;
+          if (note_arr[k + 1] === dum_cnt + 3) {
+            noNote = true;
+          }
+
+          let duration = 0;
+          if ((b >> 4) === 8) {
+            const c = arr[dum_cnt + 4] ?? 0;
+            duration = Math.trunc(((b - 128) * 128 + c) / t_div);
+          } else {
+            duration = Math.trunc(b / t_div);
+          }
+
+          if (duration !== 0) {
+            lines.push(`{${steps_above_a},${duration}},`);
+          }
+        } else {
+          noNote = false;
+        }
+      }
+
+      outputText = lines.join("\n") + "\n";
+      document.getElementById("status").textContent = `Notes found: ${note_arr.length}`;
+      document.getElementById("downloadBtn").disabled = false;
+    });
+
+    // Re-run conversion immediately whenever the slider moves
+    tDivSlider.addEventListener("input", () => {
+      tDivValue.textContent = tDivSlider.value;
+      processMidiBytes();
+    });
+
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      const blob = new Blob([outputText], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = outputFilename;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>

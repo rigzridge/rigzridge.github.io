@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phase Space Synth + Arpeggiator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="synthstyle.css">
+  <style>
+    /* Integrated Arpeggiator Panel Styles matching synthstyle.css */
+    .arp-panel {
+      max-width: 820px;
+      margin: 22px auto 10px auto;
+      background: #1a1a1a;
+      border: 2px solid #bb007f;
+      border-radius: 8px;
+      padding: 16px 20px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.65);
+    }
+    .arp-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #333;
+    }
+    .arp-title {
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: #00eedd;
+      letter-spacing: 0.04em;
+    }
+    .arp-transport {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    button#arpToggleBtn, button#seqToggleBtn {
+      border: 1px solid #bb007f;
+      font-weight: bold;
+    }
+    button#arpToggleBtn.active, button#seqToggleBtn.active {
+      background: #bb007f;
+      border-color: #ff007f;
+      color: #fff;
+    }
+    .arp-bpm-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #242424;
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid #333;
+    }
+    .arp-bpm-box .readout {
+      margin: 0;
+      font-size: 1rem;
+      color: #00eedd;
+      min-width: 78px;
+    }
+    .arp-bpm-box .slider {
+      width: 120px;
+    }
+
+    /* Visual Thumbnail Rows */
+    .arp-section {
+      margin-bottom: 14px;
+      text-align: left;
+    }
+    .arp-section-label {
+      font-size: 0.78rem;
+      font-weight: bold;
+      color: #00aaaa;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+    .option-row {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .option-card {
+      flex: 1 1 0;
+      min-width: 86px;
+      background: #222;
+      border: 2px solid #333;
+      border-radius: 6px;
+      padding: 6px 5px;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.12s ease;
+    }
+    .option-card:hover {
+      border-color: #00aaaa;
+      background: #282828;
+    }
+    .option-card.selected {
+      border-color: #ff007f;
+      background: #2b1924;
+      box-shadow: 0 0 10px rgba(255, 0, 127, 0.35);
+    }
+    .option-card svg {
+      width: 100%;
+      height: 32px;
+      display: block;
+      margin-bottom: 4px;
+    }
+    .option-title {
+      font-size: 0.78rem;
+      font-weight: bold;
+      color: #fff;
+    }
+    .option-sub {
+      font-size: 0.65rem;
+      color: #aaa;
+      margin-top: 1px;
+    }
+
+    /* 8-Slot Chord / Pattern Sequencer */
+    .seq-panel {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid #333;
+      text-align: left;
+    }
+    .seq-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .seq-controls-inline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: #ccc;
+    }
+    .seq-controls-inline select {
+      background: #222;
+      color: #00eedd;
+      border: 1px solid #444;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-family: inherit;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .seq-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+    }
+    @media (max-width: 680px) {
+      .seq-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+    .seq-slot {
+      background: #222;
+      border: 2px solid #333;
+      border-radius: 6px;
+      padding: 7px 5px;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.12s ease;
+      position: relative;
+    }
+    .seq-slot:hover {
+      border-color: #00aaaa;
+      background: #282828;
+    }
+    .seq-slot.editing {
+      border-color: #ff007f;
+      background: #2b1924;
+      box-shadow: 0 0 10px rgba(255, 0, 127, 0.35);
+    }
+    .seq-slot.playing {
+      border-color: #00eedd;
+      box-shadow: 0 0 12px rgba(0, 238, 221, 0.55);
+    }
+    .seq-slot.muted {
+      opacity: 0.42;
+    }
+    .seq-slot-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.68rem;
+      color: #888;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    .seq-mute-btn {
+      background: #333;
+      color: #ccc;
+      border: none;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 0.62rem;
+      cursor: pointer;
+      line-height: 1.3;
+    }
+    .seq-mute-btn.off {
+      background: #7f1d1d;
+      color: #fca5a5;
+    }
+    .seq-slot-note {
+      font-size: 0.92rem;
+      font-weight: bold;
+      color: #00eedd;
+    }
+    .seq-slot-chord {
+      font-size: 0.74rem;
+      font-weight: bold;
+      color: #fff;
+      margin-top: 2px;
+    }
+    .seq-slot-pat {
+      font-size: 0.66rem;
+      color: #ff77bc;
+      margin-top: 2px;
+    }
+
+    /* Step LEDs & Root Highlight */
+    .arp-visualizer {
+      display: flex;
+      gap: 5px;
+      margin-top: 10px;
+      height: 8px;
+    }
+    .step-led {
+      flex: 1;
+      background: #2a2a2a;
+      border-radius: 3px;
+      transition: background 0.05s;
+    }
+    .step-led.lit {
+      background: #00eedd;
+      box-shadow: 0 0 8px #00eedd;
+    }
+    .key.arp-root, .black_key.arp-root {
+      outline: 3px solid #ff007f;
+      outline-offset: -3px;
+    }
+    .key-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .theory-box {
+      max-width: 720px;
+      margin: 20px auto;
+      text-align: left;
+      background: #1a1a1a;
+      padding: 15px 20px;
+      border-radius: 6px;
+      border: 1px solid #333;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: bold;
+      color: #00aaaa;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+
+  <h1 class="gradient-text">Phase Space Synth!</h1>
+
+  <div class="row-container" style="flex-wrap: wrap;">
+    <!-- Left Column: Phase Space Orbit -->
+    <div class="rowcol" style="max-width: 440px;">
+      <p style="color: #00aaaa; font-weight: bold;">Draw the orbit in phase space, then play the piano keys...</p>
+      <canvas id="phaseCanvas" width="360" height="360"></canvas>
+
+      <div class="controls" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 360px; margin: 12px auto;">
+        <div>
+          <div class="readout" id="bendReadout" style="margin-bottom: 4px; font-size: 0.95rem;">Pitch bend: 0</div>
+          <input type="range" id="bendSlider" class="slider" min="-100" max="100" value="0">
+        </div>
+        <div>
+          <div class="readout" id="psHarmReadout" style="margin-bottom: 4px; font-size: 0.95rem;">Harmonics: 8</div>
+          <input type="range" id="psHarmSlider" class="slider" min="1" max="24" value="8">
+        </div>
+        <div>
+          <div class="readout" id="rotReadout" style="margin-bottom: 4px; font-size: 0.95rem;">Rotation: 0</div>
+          <input type="range" id="rotSlider" class="slider" min="-180" max="180" value="0">
+        </div>
+        <div>
+          <div class="readout" id="vscaleReadout" style="margin-bottom: 4px; font-size: 0.95rem;">VScale: 1</div>
+          <input type="range" id="vscaleSlider" class="slider" min="0.2" max="2.5" step="0.1" value="1">
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="clearShapeBtn">Clear Shape</button>
+      </div>
+    </div>
+
+    <!-- Right Column: Direct Waveform & Fourier Amplitudes -->
+    <div class="rowcol" style="max-width: 440px;">
+      <p style="color: #00aaaa; font-weight: bold;">...or draw your waveform directly!</p>
+      <canvas id="waveCanvas" width="360" height="170"></canvas>
+
+      <div class="controls" style="max-width: 360px; margin: 10px auto;">
+        <div class="readout" id="waveHarmReadout" style="margin-bottom: 4px; font-size: 0.95rem;">Harmonics: 12</div>
+        <input type="range" id="waveHarmSlider" class="slider" min="1" max="32" value="12">
+      </div>
+
+      <div class="spectrogram-label">Fourier amplitudes</div>
+      <p style="font-size: 0.8rem; color: #aaa; margin: 4px 0 8px 0;">(Shows the level of individual overtones in the above waveform.)</p>
+      <canvas id="fourierCanvas" width="360" height="110"></canvas>
+    </div>
+  </div>
+
+  <!-- Integrated Arpeggiator Section -->
+  <div class="arp-panel">
+    <div class="arp-header">
+      <div class="arp-title">Phase Space Arpeggiator</div>
+      <div class="arp-transport">
+        <button id="arpToggleBtn">Start Arp</button>
+        <div class="arp-bpm-box">
+          <span class="readout" id="arpBpmReadout">120 BPM</span>
+          <input type="range" id="arpBpmSlider" class="slider" min="40" max="240" value="120">
+        </div>
+        <span id="arpRootLabel" style="font-size: 0.85rem; color: #00aaaa; font-weight: bold;">Root: C4</span>
+      </div>
+    </div>
+
+    <div class="arp-section">
+      <div class="arp-section-label">Arp Pattern</div>
+      <div class="option-row" id="patternRow"></div>
+    </div>
+
+    <div class="arp-section">
+      <div class="arp-section-label">Chord Type</div>
+      <div class="option-row" id="chordRow"></div>
+    </div>
+
+    <div class="arp-section">
+      <div class="arp-section-label">Notes Per Beat (Subdivision)</div>
+      <div class="option-row" id="rateRow"></div>
+    </div>
+
+    <div class="arp-section" style="margin-bottom: 6px;">
+      <div class="arp-section-label">Octave Range</div>
+      <div class="option-row" id="octaveRow"></div>
+    </div>
+
+    <div class="arp-visualizer" id="arpVisualizer"></div>
+        <!-- 8-Step Chord & Pattern Sequencer -->
+    <div class="seq-panel">
+      <div class="seq-header-row">
+        <div class="arp-section-label" style="margin: 0;">8-Step Chord / Pattern Sequencer</div>
+        <div class="seq-controls-inline">
+          <label for="seqBeatsSelect">Beats / Step:</label>
+          <select id="seqBeatsSelect">
+            <option value="1">1 Beat</option>
+            <option value="2">2 Beats</option>
+            <option value="4" selected>4 Beats (1 Bar)</option>
+            <option value="8">8 Beats (2 Bars)</option>
+          </select>
+          <button id="seqToggleBtn" style="padding: 5px 14px; font-size: 0.82rem;">Seq: Off</button>
+        </div>
+      </div>
+      <div class="seq-grid" id="seqGrid"></div>
+    </div>
+  </div>
+
+  <!-- Shared Virtual Piano & Keycaps -->
+  <div class="keyboard" id="keyboard"></div>
+
+  <!-- Live Spectrogram -->
+  <div class="spectrogram-label">Live spectrogram</div>
+  <p style="font-size: 0.8rem; color: #aaa; margin: 4px 0 8px 0;">(Shows frequency content of audio output over time.)</p>
+  <canvas id="specCanvas" width="760" height="130"></canvas>
+
+  <!-- Theory Section -->
+  <div class="theory-box">
+    <details>
+      <summary>Expand for theory!</summary>
+      <p>To second order, we have</p>
+      <p>$$ x_{i+1} = x_i + \delta t_i \dot x_i +\frac{(\delta t_i)^2}{2}\ddot x_i+\dots, $$</p>
+      <p>yielding our approximation for time intervals \(\delta t\)</p>
+      <p>$$ \delta t_i^{(3)} = 6\left[ \frac{x_{i+1}-x_i}{4\dot x_{i+1}+ \dot x_i + \dot x_{i-1}} \right]. $$</p>
+    </details>
+  </div>
+
+  <script src="tools.js"></script>
+  <script>
+    // --- 1. AUDIO ENGINE & CUSTOM PERIODIC WAVE ---
+    let audioCtx = null;
+    let analyser = null;
+    let masterGain = null;
+    let customPeriodicWave = null;
+    let currentWaveform = new Float32Array(512);
+    let currentSpectrum = { real: new Float32Array(33), imag: new Float32Array(33), magnitudes: new Float32Array(33) };
+    const activeManualVoices = new Map();
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 1024;
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.35;
+        masterGain.connect(analyser);
+        analyser.connect(audioCtx.destination);
+        updatePeriodicWave();
+        drawSpectrogram();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function updatePeriodicWave() {
+      const numHarm = parseInt(document.getElementById('waveHarmSlider').value, 10);
+      const dft = DFT(currentWaveform, numHarm + 1);
+      currentSpectrum = dft;
+      drawFourierBars(dft.magnitudes);
+
+      if (audioCtx) {
+        // Web Audio PeriodicWave expects real (cos) and imag (-sin) arrays
+        const real = new Float32Array(dft.real.length);
+        const imag = new Float32Array(dft.imag.length);
+        real[0] = 0; // Remove DC offset
+        imag[0] = 0;
+        for (let k = 1; k < dft.real.length; k++) {
+          real[k] = dft.real[k];
+          imag[k] = -dft.imag[k];
+        }
+        customPeriodicWave = audioCtx.createPeriodicWave(real, imag, { disableNormalization: false });
+      }
+    }
+
+    function midiToFreq(midi) {
+      const bendCents = parseFloat(document.getElementById('bendSlider').value);
+      return 440 * Math.pow(2, (midi - 69 + bendCents / 100) / 12);
+    }
+
+    // Play a single gated note (used by Arpeggiator) using the custom Phase Space PeriodicWave!
+    function playGatedVoice(midi, durationSec) {
+      ensureAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      if (customPeriodicWave) {
+        osc.setPeriodicWave(customPeriodicWave);
+      } else {
+        osc.type = 'sawtooth';
+      }
+      osc.frequency.setValueAtTime(midiToFreq(midi), now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.45, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + Math.max(0.04, durationSec * 0.92));
+
+      osc.connect(gain);
+      gain.connect(masterGain);
+
+      osc.start(now);
+      osc.stop(now + durationSec);
+    }
+
+    // Sustained manual note on/off
+    function startManualNote(midi) {
+      ensureAudio();
+      if (activeManualVoices.has(midi)) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      if (customPeriodicWave) {
+        osc.setPeriodicWave(customPeriodicWave);
+      } else {
+        osc.type = 'sawtooth';
+      }
+      osc.frequency.setValueAtTime(midiToFreq(midi), now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.45, now + 0.015);
+
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(now);
+      activeManualVoices.set(midi, { osc, gain });
+    }
+
+    function stopManualNote(midi) {
+      const voice = activeManualVoices.get(midi);
+      if (!voice || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      voice.gain.gain.cancelScheduledValues(now);
+      voice.gain.gain.setValueAtTime(Math.max(0.001, voice.gain.gain.value), now);
+      voice.gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+      voice.osc.stop(now + 0.07);
+      activeManualVoices.delete(midi);
+    }
+
+    // --- 2. PHASE SPACE & WAVEFORM CANVASES ---
+    const phaseCanvas = document.getElementById('phaseCanvas');
+    const pCtx = phaseCanvas.getContext('2d');
+    const waveCanvas = document.getElementById('waveCanvas');
+    const wCtx = waveCanvas.getContext('2d');
+    const fourierCanvas = document.getElementById('fourierCanvas');
+    const fCtx = fourierCanvas.getContext('2d');
+    const specCanvas = document.getElementById('specCanvas');
+    const sCtx = specCanvas.getContext('2d');
+
+    let rawX = [];
+    let rawV = [];
+    let isDrawingPhase = false;
+    let isDrawingWave = false;
+
+    function initDefaultCircle() {
+      rawX = [];
+      rawV = [];
+      const N = 128;
+      for (let i = 0; i < N; i++) {
+        const theta = (2 * Math.PI * i) / N;
+        rawX.push(Math.cos(theta));
+        rawV.push(-Math.sin(theta));
+      }
+      recomputeFromPhaseSpace();
+    }
+
+    function recomputeFromPhaseSpace() {
+      if (rawX.length < 4) return;
+      const nharm = parseInt(document.getElementById('psHarmSlider').value, 10);
+      const rot = parseFloat(document.getElementById('rotSlider').value);
+      const vscale = parseFloat(document.getElementById('vscaleSlider').value);
+
+      const scaledV = rawV.map(v => v * vscale);
+      const smooth = smoothPhaseSpace(rawX, scaledV, nharm, 256, rot);
+
+      drawPhaseSpace(smooth.x, smooth.v);
+
+      // Integrate XV2TX from tools.js to map phase-space velocity to time intervals
+      const tRaw = XV2TX(smooth.x, smooth.v);
+      const validLen = tRaw.length;
+      if (validLen > 4 && tRaw[validLen - 1] > 1e-6) {
+        const resampled = resampleData(tRaw, smooth.x.slice(0, validLen), 512);
+        currentWaveform = Float32Array.from(resampled.newx);
+      } else {
+        const resampled = resampleData(linspace(0, 1, smooth.x.length), smooth.x, 512);
+        currentWaveform = Float32Array.from(resampled.newx);
+      }
+
+      // Normalize waveform to [-1, 1]
+      let maxVal = 0;
+      for (let i = 0; i < currentWaveform.length; i++) {
+        maxVal = Math.max(maxVal, Math.abs(currentWaveform[i]));
+      }
+      if (maxVal > 1e-6) {
+        for (let i = 0; i < currentWaveform.length; i++) {
+          currentWaveform[i] /= maxVal;
+        }
+      }
+
+      drawWaveform();
+      updatePeriodicWave();
+    }
+
+    function drawPhaseSpace(xArr, vArr) {
+      const w = phaseCanvas.width;
+      const h = phaseCanvas.height;
+      pCtx.clearRect(0, 0, w, h);
+
+      // Axes
+      pCtx.strokeStyle = '#333';
+      pCtx.lineWidth = 1;
+      pCtx.beginPath();
+      pCtx.moveTo(0, h / 2); pCtx.lineTo(w, h / 2);
+      pCtx.moveTo(w / 2, 0); pCtx.lineTo(w / 2, h);
+      pCtx.stroke();
+
+      if (!xArr || xArr.length === 0) return;
+
+      pCtx.strokeStyle = '#00eedd';
+      pCtx.lineWidth = 2.5;
+      pCtx.beginPath();
+      for (let i = 0; i < xArr.length; i++) {
+        const px = w / 2 + xArr[i] * (w * 0.42);
+        const py = h / 2 - vArr[i] * (h * 0.42);
+        if (i === 0) pCtx.moveTo(px, py);
+        else pCtx.lineTo(px, py);
+      }
+      pCtx.closePath();
+      pCtx.stroke();
+    }
+
+    function drawWaveform() {
+      const w = waveCanvas.width;
+      const h = waveCanvas.height;
+      wCtx.clearRect(0, 0, w, h);
+
+      wCtx.strokeStyle = '#333';
+      wCtx.beginPath();
+      wCtx.moveTo(0, h / 2); wCtx.lineTo(w, h / 2);
+      wCtx.stroke();
+
+      wCtx.strokeStyle = '#ff007f';
+      wCtx.lineWidth = 2.5;
+      wCtx.beginPath();
+      for (let i = 0; i < currentWaveform.length; i++) {
+        const px = (i / (currentWaveform.length - 1)) * w;
+        const py = h / 2 - currentWaveform[i] * (h * 0.42);
+        if (i === 0) wCtx.moveTo(px, py);
+        else wCtx.lineTo(px, py);
+      }
+      wCtx.stroke();
+    }
+
+    function drawFourierBars(mags) {
+      const w = fourierCanvas.width;
+      const h = fourierCanvas.height;
+      fCtx.clearRect(0, 0, w, h);
+      const count = mags.length - 1;
+      if (count <= 0) return;
+      const barW = (w - 16) / count;
+      let maxMag = 0.001;
+      for (let i = 1; i <= count; i++) maxMag = Math.max(maxMag, mags[i]);
+
+      for (let i = 1; i <= count; i++) {
+        const norm = mags[i] / maxMag;
+        const barH = norm * (h - 16);
+        const x = 8 + (i - 1) * barW;
+        fCtx.fillStyle = i % 2 === 1 ? '#00eedd' : '#ff007f';
+        fCtx.fillRect(x + 1, h - 8 - barH, Math.max(2, barW - 2), barH);
+      }
+    }
+
+    function drawSpectrogram() {
+      requestAnimationFrame(drawSpectrogram);
+      if (!analyser) return;
+      const w = specCanvas.width;
+      const h = specCanvas.height;
+      const freqData = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(freqData);
+
+      // Scroll image left by 2px
+      const imgData = sCtx.getImageData(2, 0, w - 2, h);
+      sCtx.putImageData(imgData, 0, 0);
+
+      const binsToShow = Math.min(180, freqData.length);
+      for (let y = 0; y < h; y++) {
+        const bin = Math.floor(((h - 1 - y) / h) * binsToShow);
+        const val = freqData[bin];
+        const r = val > 140 ? 255 : Math.floor(val * 0.8);
+        const g = val > 80 ? Math.floor((val - 80) * 1.4) : 0;
+        const b = val > 20 ? Math.min(255, val + 60) : 15;
+        sCtx.fillStyle = `rgb(${r},${g},${b})`;
+        sCtx.fillRect(w - 2, y, 2, 1);
+      }
+    }
+
+    // Phase Canvas Pointer Events
+    function getCanvasNormPos(canvas, e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const nx = ((clientX - rect.left) / rect.width - 0.5) / 0.42;
+      const ny = -((clientY - rect.top) / rect.height - 0.5) / 0.42;
+      return { nx, ny, px: clientX - rect.left, py: clientY - rect.top };
+    }
+
+    phaseCanvas.addEventListener('pointerdown', (e) => {
+      isDrawingPhase = true;
+      rawX = [];
+      rawV = [];
+      const pos = getCanvasNormPos(phaseCanvas, e);
+      rawX.push(pos.nx);
+      rawV.push(pos.ny);
+    });
+
+    phaseCanvas.addEventListener('pointermove', (e) => {
+      if (!isDrawingPhase) return;
+      const pos = getCanvasNormPos(phaseCanvas, e);
+      rawX.push(pos.nx);
+      rawV.push(pos.ny);
+      drawPhaseSpace(rawX, rawV);
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (isDrawingPhase) {
+        isDrawingPhase = false;
+        if (rawX.length > 5) recomputeFromPhaseSpace();
+      }
+      isDrawingWave = false;
+    });
+
+    // Direct Waveform Drawing
+    let lastWaveIdx = -1;
+    waveCanvas.addEventListener('pointerdown', (e) => {
+      isDrawingWave = true;
+      lastWaveIdx = -1;
+      paintWaveAt(e);
+    });
+    waveCanvas.addEventListener('pointermove', (e) => {
+      if (isDrawingWave) paintWaveAt(e);
+    });
+
+    function paintWaveAt(e) {
+      const rect = waveCanvas.getBoundingClientRect();
+      const idx = Math.max(0, Math.min(511, Math.floor(((e.clientX - rect.left) / rect.width) * 512)));
+      const val = Math.max(-1, Math.min(1, -((e.clientY - rect.top) / rect.height - 0.5) / 0.42));
+      if (lastWaveIdx >= 0 && lastWaveIdx !== idx) {
+        const start = Math.min(lastWaveIdx, idx);
+        const end = Math.max(lastWaveIdx, idx);
+        for (let i = start; i <= end; i++) {
+          const t = (i - lastWaveIdx) / (idx - lastWaveIdx);
+          currentWaveform[i] = currentWaveform[lastWaveIdx] * (1 - t) + val * t;
+        }
+      } else {
+        currentWaveform[idx] = val;
+      }
+      lastWaveIdx = idx;
+      drawWaveform();
+      updatePeriodicWave();
+    }
+
+    // Phase & Waveform Sliders
+    document.getElementById('bendSlider').addEventListener('input', (e) => {
+      document.getElementById('bendReadout').textContent = `Pitch bend: ${e.target.value}`;
+      activeManualVoices.forEach((voice, midi) => {
+        if (audioCtx) voice.osc.frequency.setValueAtTime(midiToFreq(midi), audioCtx.currentTime);
+      });
+    });
+    document.getElementById('psHarmSlider').addEventListener('input', (e) => {
+      document.getElementById('psHarmReadout').textContent = `Harmonics: ${e.target.value}`;
+      recomputeFromPhaseSpace();
+    });
+    document.getElementById('rotSlider').addEventListener('input', (e) => {
+      document.getElementById('rotReadout').textContent = `Rotation: ${e.target.value}`;
+      recomputeFromPhaseSpace();
+    });
+    document.getElementById('vscaleSlider').addEventListener('input', (e) => {
+      document.getElementById('vscaleReadout').textContent = `VScale: ${e.target.value}`;
+      recomputeFromPhaseSpace();
+    });
+    document.getElementById('waveHarmSlider').addEventListener('input', (e) => {
+      document.getElementById('waveHarmReadout').textContent = `Harmonics: ${e.target.value}`;
+      updatePeriodicWave();
+    });
+    document.getElementById('clearShapeBtn').addEventListener('click', initDefaultCircle);
+
+    // --- 3. INTEGRATED ARPEGGIATOR ENGINE & VISUAL CARDS ---
+    let arpPlaying = false;
+    let arpTimerID = null;
+    let arpStep = 0;
+
+    // Sequencer state
+    let seqEnabled = false;
+    let selectedSeqSlot = 0;
+    let activeSeqSlot = -1;
+    let seqSubStepCount = 0;
+
+    const seqSlots = [
+      { root: 69, chord: 'minor', pattern: 'up',     enabled: true }, // Amin
+      { root: 60, chord: 'major', pattern: 'down',     enabled: true }, // C
+      { root: 62, chord: 'major', pattern: 'up',     enabled: true }, // D
+      { root: 65, chord: 'major', pattern: 'down',     enabled: true }, // F
+      { root: 69, chord: 'minor', pattern: 'up',     enabled: true }, // Amin
+      { root: 64, chord: 'minor', pattern: 'down',     enabled: true }, // Emin
+      { root: 69, chord: 'minor', pattern: 'up',     enabled: true }, // Amin
+      { root: 64, chord: 'dom7',  pattern: 'down',     enabled: true }  // E7
+    ];
+
+    const arpState = {
+      root: 60,        // C4
+      chord: 'major',
+      pattern: 'up',
+      octaves: 2,
+      notesPerBeat: 4,
+      bpm: 120
+    };
+
+    const CHORDS = {
+      major: { label: 'Major',  sub: '1 - 3 - 5 - 8',       intervals: [0, 4, 7, 12] },
+      minor: { label: 'Minor',  sub: '1 - b3 - 5 -8',      intervals: [0, 3, 7, 12] },
+      maj7:  { label: 'Maj 7',  sub: '1 - 3 - 5 - 7',   intervals: [0, 4, 7, 11] },
+      min7:  { label: 'Min 7',  sub: '1 - b3 - 5 - b7', intervals: [0, 3, 7, 10] },
+      dom7:  { label: 'Dom 7',  sub: '1 - 3 - 5 - b7',  intervals: [0, 4, 7, 10] },
+      dim:   { label: 'Dim',    sub: '1 - b3 - b5 - 8',     intervals: [0, 3, 6, 12] },
+      sus2:  { label: 'Sus 2',  sub: '1 - 2 - 5 - 8',       intervals: [0, 2, 7, 12] },
+      sus4:  { label: 'Sus 4',  sub: '1 - 4 - 5 - 8',       intervals: [0, 5, 7, 12] },
+      maj6:  { label: 'Maj 6',  sub: '1 - 3 - 6 - 8',       intervals: [0, 4, 9, 12] },
+      min6:  { label: 'Min 6',  sub: '1 - b3 - 6 - 8',       intervals: [0, 3, 9, 12] }
+    };
+
+    const PATTERNS = {
+      up:     { label: 'Up',      sub: 'Ascending' },
+      down:   { label: 'Down',    sub: 'Descending' },
+      upDown: { label: 'Up/Down', sub: 'Bounce' },
+      random: { label: 'Random',  sub: 'Scatter' }
+    };
+
+    const RATES = [
+      { val: 1, label: '1 / Beat', sub: 'Quarter' },
+      { val: 2, label: '2 / Beat', sub: 'Eighth' },
+      { val: 3, label: '3 / Beat', sub: 'Triplet' },
+      { val: 4, label: '4 / Beat', sub: '16th' },
+      { val: 5, label: '5 / Beat', sub: 'Pentuplet' },
+      { val: 6, label: '6 / Beat', sub: 'Sextuplet' },
+      { val: 7, label: '7 / Beat', sub: 'Septuplet' },
+      { val: 8, label: '8 / Beat', sub: '32nd' }
+    ];
+
+    const OCTAVES = [
+      { val: 1, label: '1 Oct',  sub: '12 st' },
+      { val: 2, label: '2 Octs', sub: '24 st' },
+      { val: 3, label: '3 Octs', sub: '36 st' }
+    ];
+
+    const KEYS = [
+      { midi: 60, note: 'C4',  kbd: 'z', black: false },
+      { midi: 61, note: 'C#4', kbd: 's', black: true  },
+      { midi: 62, note: 'D4',  kbd: 'x', black: false },
+      { midi: 63, note: 'D#4', kbd: 'd', black: true  },
+      { midi: 64, note: 'E4',  kbd: 'c', black: false },
+      { midi: 65, note: 'F4',  kbd: 'v', black: false },
+      { midi: 66, note: 'F#4', kbd: 'g', black: true  },
+      { midi: 67, note: 'G4',  kbd: 'b', black: false },
+      { midi: 68, note: 'G#4', kbd: 'h', black: true  },
+      { midi: 69, note: 'A4',  kbd: 'n', black: false },
+      { midi: 70, note: 'A#4', kbd: 'j', black: true  },
+      { midi: 71, note: 'B4',  kbd: 'm', black: false },
+      { midi: 72, note: 'C5',  kbd: ',', black: false }
+    ];
+
+    function getNoteName(midi) {
+      const k = KEYS.find(item => item.midi === midi);
+      return k ? k.note : midi;
+    }
+
+    function getPatternSVG(key) {
+      const line = '#00eedd';
+      const dot = '#ff007f';
+      if (key === 'up') {
+        return `<svg viewBox="0 0 80 36"><polyline fill="none" stroke="${line}" stroke-width="2.5" points="10,30 30,22 50,14 70,6"/>
+                <circle cx="10" cy="30" r="3.2" fill="${dot}"/><circle cx="30" cy="22" r="3.2" fill="${dot}"/>
+                <circle cx="50" cy="14" r="3.2" fill="${dot}"/><circle cx="70" cy="6" r="3.2" fill="${dot}"/></svg>`;
+      }
+      if (key === 'down') {
+        return `<svg viewBox="0 0 80 36"><polyline fill="none" stroke="${line}" stroke-width="2.5" points="10,6 30,14 50,22 70,30"/>
+                <circle cx="10" cy="6" r="3.2" fill="${dot}"/><circle cx="30" cy="14" r="3.2" fill="${dot}"/>
+                <circle cx="50" cy="22" r="3.2" fill="${dot}"/><circle cx="70" cy="30" r="3.2" fill="${dot}"/></svg>`;
+      }
+      if (key === 'upDown') {
+        return `<svg viewBox="0 0 80 36"><polyline fill="none" stroke="${line}" stroke-width="2.5" points="8,28 24,16 40,6 56,16 72,28"/>
+                <circle cx="8" cy="28" r="3" fill="${dot}"/><circle cx="24" cy="16" r="3" fill="${dot}"/>
+                <circle cx="40" cy="6" r="3" fill="${dot}"/><circle cx="56" cy="16" r="3" fill="${dot}"/><circle cx="72" cy="28" r="3" fill="${dot}"/></svg>`;
+      }
+      return `<svg viewBox="0 0 80 36"><polyline fill="none" stroke="${line}" stroke-width="2" stroke-dasharray="3,2" points="10,24 26,8 42,28 58,10 72,20"/>
+              <circle cx="10" cy="24" r="3" fill="${dot}"/><circle cx="26" cy="8" r="3" fill="${dot}"/>
+              <circle cx="42" cy="28" r="3" fill="${dot}"/><circle cx="58" cy="10" r="3" fill="${dot}"/><circle cx="72" cy="20" r="3" fill="${dot}"/></svg>`;
+    }
+
+    function getChordSVG(intervals) {
+      let rects = '';
+      const blackIndices = [1, 3, 6, 8, 10];
+      for (let i = 0; i < 13; i++) {
+        const isBlack = blackIndices.includes(i);
+        const isActive = intervals.includes(i);
+        const x = 4 + i * 6;
+        const fill = isActive ? '#ff007f' : (isBlack ? '#00aaaa' : 'navajowhite');
+        const opacity = isActive ? '1' : '0.35';
+        const h = isBlack ? 18 : 26;
+        rects += `<rect x="${x}" y="5" width="4.8" height="${h}" rx="1" fill="${fill}" opacity="${opacity}"/>`;
+      }
+      return `<svg viewBox="0 0 80 36">${rects}</svg>`;
+    }
+
+    function getRateSVG(count) {
+      let bars = '';
+      const totalW = 68;
+      const gap = 2;
+      const barW = (totalW - gap * (count - 1)) / count;
+      for (let i = 0; i < count; i++) {
+        const x = 6 + i * (barW + gap);
+        bars += `<rect x="${x}" y="8" width="${barW}" height="20" rx="2" fill="${i === 0 ? '#ff007f' : '#00eedd'}"/>`;
+      }
+      return `<svg viewBox="0 0 80 36">${bars}</svg>`;
+    }
+
+    function getOctaveSVG(octs) {
+      let steps = '';
+      for (let i = 0; i < octs; i++) {
+        const x = 14 + i * 18;
+        const y = 24 - i * 7;
+        steps += `<rect x="${x}" y="${y}" width="15" height="6" rx="2" fill="#00eedd"/>`;
+      }
+      return `<svg viewBox="0 0 80 36">${steps}</svg>`;
+    }
+
+    function renderOptionRow(containerId, items, activeVal, onSelect) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+      items.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'option-card' + (item.val === activeVal ? ' selected' : '');
+        card.innerHTML = `${item.svg}<div class="option-title">${item.label}</div><div class="option-sub">${item.sub}</div>`;
+        card.addEventListener('click', () => onSelect(item.val));
+        container.appendChild(card);
+      });
+    }
+
+    function loadSeqSlotToArp(index, updateEditor = true) {
+      const slot = seqSlots[index];
+      if (!slot) return;
+      if (updateEditor) selectedSeqSlot = index;
+      arpState.root = slot.root;
+      arpState.chord = slot.chord;
+      arpState.pattern = slot.pattern;
+      document.getElementById('arpRootLabel').textContent = `Root: ${getNoteName(arpState.root)}`;
+      renderArpControls();
+      renderKeyboard();
+      renderSeqGrid();
+    }
+
+    function renderArpControls() {
+      renderOptionRow(
+        'patternRow',
+        Object.entries(PATTERNS).map(([val, p]) => ({ val, label: p.label, sub: p.sub, svg: getPatternSVG(val) })),
+        arpState.pattern,
+        // val => { arpState.pattern = val; arpStep = 0; renderArpControls(); }
+        val => {
+          arpState.pattern = val;
+          seqSlots[selectedSeqSlot].pattern = val;
+          arpStep = 0;
+          renderArpControls();
+          renderSeqGrid();
+        }
+      );
+      renderOptionRow(
+        'chordRow',
+        Object.entries(CHORDS).map(([val, c]) => ({ val, label: c.label, sub: c.sub, svg: getChordSVG(c.intervals) })),
+        arpState.chord,
+        // val => { arpState.chord = val; arpStep = 0; renderArpControls(); }
+        val => {
+          arpState.chord = val;
+          seqSlots[selectedSeqSlot].chord = val;
+          arpStep = 0;
+          renderArpControls();
+          renderSeqGrid();
+        }
+      );
+      renderOptionRow(
+        'rateRow',
+        RATES.map(r => ({ val: r.val, label: r.label, sub: r.sub, svg: getRateSVG(r.val) })),
+        arpState.notesPerBeat,
+        val => { arpState.notesPerBeat = val; renderArpControls(); }
+      );
+      renderOptionRow(
+        'octaveRow',
+        OCTAVES.map(o => ({ val: o.val, label: o.label, sub: o.sub, svg: getOctaveSVG(o.val) })),
+        arpState.octaves,
+        val => { arpState.octaves = val; arpStep = 0; renderArpControls(); }
+      );
+      if (!arpPlaying) {
+        updateArpVisualizer(buildSequence().length, -1);
+      }
+    }
+
+    function renderSeqGrid() {
+      const grid = document.getElementById('seqGrid');
+      grid.innerHTML = '';
+      seqSlots.forEach((slot, idx) => {
+        const el = document.createElement('div');
+        const classes = ['seq-slot'];
+        if (idx === selectedSeqSlot) classes.push('editing');
+        if (seqEnabled && arpPlaying && idx === activeSeqSlot) classes.push('playing');
+        if (!slot.enabled) classes.push('muted');
+        el.className = classes.join(' ');
+
+        const chordName = CHORDS[slot.chord] ? CHORDS[slot.chord].label : slot.chord;
+        const patName = PATTERNS[slot.pattern] ? PATTERNS[slot.pattern].label : slot.pattern;
+
+        el.innerHTML = `
+          <div class="seq-slot-top">
+            <span>#${idx + 1}</span>
+            <button class="seq-mute-btn ${slot.enabled ? '' : 'off'}" title="Enable/Skip step">${slot.enabled ? 'ON' : 'SKIP'}</button>
+          </div>
+          <div class="seq-slot-note">${getNoteName(slot.root)}</div>
+          <div class="seq-slot-chord">${chordName}</div>
+          <div class="seq-slot-pat">${patName}</div>
+        `;
+
+        el.querySelector('.seq-mute-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          slot.enabled = !slot.enabled;
+          renderSeqGrid();
+        });
+
+        el.addEventListener('click', () => {
+          loadSeqSlotToArp(idx, true);
+        });
+
+        grid.appendChild(el);
+      });
+    }
+
+    function advanceSequencerSlot() {
+      const enabledIndices = seqSlots.map((s, i) => s.enabled ? i : -1).filter(i => i !== -1);
+      if (enabledIndices.length === 0) return;
+
+      if (activeSeqSlot === -1) {
+        activeSeqSlot = enabledIndices[0];
+      } else {
+        const pos = enabledIndices.indexOf(activeSeqSlot);
+        activeSeqSlot = enabledIndices[(pos + 1) % enabledIndices.length];
+      }
+
+      const slot = seqSlots[activeSeqSlot];
+      arpState.root = slot.root;
+      arpState.chord = slot.chord;
+      arpState.pattern = slot.pattern;
+      arpStep = 0;
+
+      document.getElementById('arpRootLabel').textContent = `Root: ${getNoteName(arpState.root)}`;
+      renderArpControls();
+      renderKeyboard();
+      renderSeqGrid();
+    }
+
+    function buildSequence() {
+      const intervals = CHORDS[arpState.chord].intervals;
+      let notes = [];
+      for (let oct = 0; oct < arpState.octaves; oct++) {
+        for (let interval of intervals) {
+          notes.push(arpState.root + interval + oct * 12);
+        }
+      }
+      if (arpState.pattern === 'down') {
+        notes.reverse();
+      } else if (arpState.pattern === 'upDown' && notes.length > 2) {
+        notes = notes.concat(notes.slice(1, -1).reverse());
+      }
+      return notes;
+    }
+
+    function updateArpVisualizer(length, activeIndex = -1) {
+      const vis = document.getElementById('arpVisualizer');
+      if (vis.children.length !== length) {
+        vis.innerHTML = '';
+        for (let i = 0; i < length; i++) {
+          const led = document.createElement('div');
+          led.className = 'step-led';
+          vis.appendChild(led);
+        }
+      }
+      Array.from(vis.children).forEach((led, idx) => {
+        led.classList.toggle('lit', idx === activeIndex);
+      });
+    }
+
+    function arpTick() {
+      if (!arpPlaying) return;
+
+      // Advance 8-step chord/pattern sequencer every N beats if active
+      if (seqEnabled) {
+        const beatsPerSlot = parseInt(document.getElementById('seqBeatsSelect').value, 10);
+        const subStepsPerSlot = beatsPerSlot * arpState.notesPerBeat;
+        if (seqSubStepCount === 0 || seqSubStepCount >= subStepsPerSlot) {
+          seqSubStepCount = 0;
+          advanceSequencerSlot();
+        }
+        seqSubStepCount++;
+      }
+
+      const stepDurationSec = (60 / arpState.bpm) / arpState.notesPerBeat;
+      const sequence = buildSequence();
+
+      let noteIndex;
+      if (arpState.pattern === 'random') {
+        noteIndex = Math.floor(Math.random() * sequence.length);
+      } else {
+        noteIndex = arpStep % sequence.length;
+        arpStep++;
+      }
+
+      const midiNote = sequence[noteIndex];
+      playGatedVoice(midiNote, stepDurationSec);
+      updateArpVisualizer(sequence.length, noteIndex);
+      flashPianoKey(midiNote, stepDurationSec * 800);
+
+      arpTimerID = setTimeout(arpTick, stepDurationSec * 1000);
+    }
+
+    // --- 4. SHARED VIRTUAL PIANO & KEYBOARD BINDINGS ---
+    function renderKeyboard() {
+      const kb = document.getElementById('keyboard');
+      kb.innerHTML = '';
+      KEYS.forEach(k => {
+        const col = document.createElement('div');
+        col.className = 'key-col';
+
+        const kbdEl = document.createElement('kbd');
+        kbdEl.textContent = k.kbd;
+
+        const keyEl = document.createElement('div');
+        keyEl.className = (k.black ? 'black_key' : 'key') + (k.midi === arpState.root ? ' arp-root' : '');
+        keyEl.dataset.midi = k.midi;
+        keyEl.textContent = k.note;
+
+        keyEl.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          handleKeyPress(k.midi, true);
+        });
+        keyEl.addEventListener('pointerup', () => handleKeyRelease(k.midi));
+        keyEl.addEventListener('pointerleave', () => handleKeyRelease(k.midi));
+
+        col.appendChild(kbdEl);
+        col.appendChild(keyEl);
+        kb.appendChild(col);
+      });
+    }
+
+    function flashPianoKey(midi, durationMs = 150) {
+      const keyEl = document.querySelector(`#keyboard [data-midi="${midi}"]`);
+      if (!keyEl) return;
+      keyEl.classList.add('active');
+      setTimeout(() => keyEl.classList.remove('active'), durationMs);
+    }
+
+    function handleKeyPress(midi, isPointer = false) {
+      ensureAudio();
+      // Set arpeggiator root note
+      arpState.root = midi;
+      // const keyObj = KEYS.find(k => k.midi === midi);
+      // document.getElementById('arpRootLabel').textContent = `Root: ${keyObj ? keyObj.note : midi}`;
+      seqSlots[selectedSeqSlot].root = midi;
+      document.getElementById('arpRootLabel').textContent = `Root: ${getNoteName(midi)}`;
+      renderKeyboard();
+      renderSeqGrid();
+
+      // If arp is stopped, play note directly just like original Phase Space Synth
+      if (!arpPlaying) {
+        const keyEl = document.querySelector(`#keyboard [data-midi="${midi}"]`);
+        if (keyEl) keyEl.classList.add('active');
+        startManualNote(midi);
+      }
+    }
+
+    function handleKeyRelease(midi) {
+      if (!arpPlaying) {
+        const keyEl = document.querySelector(`#keyboard [data-midi="${midi}"]`);
+        if (keyEl) keyEl.classList.remove('active');
+      }
+      stopManualNote(midi);
+    }
+
+    const arpBpmSlider = document.getElementById('arpBpmSlider');
+    const arpBpmReadout = document.getElementById('arpBpmReadout');
+    const arpToggleBtn = document.getElementById('arpToggleBtn');
+    const seqToggleBtn = document.getElementById('seqToggleBtn');
+
+    arpBpmSlider.addEventListener('input', () => {
+      arpState.bpm = parseInt(arpBpmSlider.value, 10);
+      arpBpmReadout.textContent = `${arpState.bpm} BPM`;
+    });
+
+    arpToggleBtn.addEventListener('click', () => {
+      ensureAudio();
+      arpPlaying = !arpPlaying;
+      if (arpPlaying) {
+        arpStep = 0;
+        seqSubStepCount = 0;
+        activeSeqSlot = -1;
+        arpToggleBtn.textContent = 'Stop Arp';
+        arpToggleBtn.classList.add('active');
+        arpTick();
+      } else {
+        clearTimeout(arpTimerID);
+        activeSeqSlot = -1;
+        arpToggleBtn.textContent = 'Start Arp';
+        arpToggleBtn.classList.remove('active');
+        updateArpVisualizer(buildSequence().length, -1);
+        renderSeqGrid();
+      }
+    });
+
+      seqToggleBtn.addEventListener('click', () => {
+      seqEnabled = !seqEnabled;
+      seqSubStepCount = 0;
+      activeSeqSlot = -1;
+      seqToggleBtn.textContent = seqEnabled ? 'Seq: On' : 'Seq: Off';
+      seqToggleBtn.classList.toggle('active', seqEnabled);
+      if (!seqEnabled) {
+        loadSeqSlotToArp(selectedSeqSlot, false);
+      }
+      renderSeqGrid();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      const key = e.key.toLowerCase();
+      if (key === ' ') {
+        e.preventDefault();
+        arpToggleBtn.click();
+        return;
+      }
+      // Number keys 1-8 select sequencer slots directly
+      if (key >= '1' && key <= '8') {
+        loadSeqSlotToArp(parseInt(key, 10) - 1, true);
+        return;
+      }
+      const found = KEYS.find(k => k.kbd === key);
+      if (found) handleKeyPress(found.midi);
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const key = e.key.toLowerCase();
+      const found = KEYS.find(k => k.kbd === key);
+      if (found) handleKeyRelease(found.midi);
+    });
+
+    // Boot
+    renderArpControls();
+    renderSeqGrid();
+    renderKeyboard();
+    initDefaultCircle();
+  </script>
+</body>
+</html>
